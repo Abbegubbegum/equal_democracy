@@ -26,6 +26,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Images on municipal agenda items can be added after publishing.** Every upload on
+  `/admin/my-questions/municipal` was rejected, because the page still sent the meeting id as
+  `municipalSessionId` after the API had moved to `meetingId`. Only draft meetings could be opened
+  at all. A published meeting now has an image button that opens its items read-only, with only the
+  images editable. The upload also updates the question already out in the app.
+
 ## [1.4.0] - 2026-10-20
 
 ### Added
