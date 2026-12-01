@@ -26,6 +26,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Images on municipal agenda items can be added after publishing.** Every upload on
+  `/admin/my-questions/municipal` was rejected, because the page still sent the meeting id as
+  `municipalSessionId` after the API had moved to `meetingId`. Only draft meetings could be opened
+  at all. A published meeting now has an image button that opens its items read-only, with only the
+  images editable. The upload also updates the question already out in the app.
+
+## [1.4.0] - 2026-10-20
+
 ### Added
 
 - **Creating a budget in admin: from a budget file or a PDF, always reviewed first.** The budget admin's
@@ -509,7 +519,8 @@ Initial release — the platform as deployed for Vallentuna kommun.
 - Serverless-ready on Vercel: image uploads on Vercel Blob, a daily session-timeout cron, and a
   documented production deploy checklist (since rewritten as [SCALING.md](SCALING.md)).
 
-[Unreleased]: https://github.com/Abbegubbegum/equal_democracy/compare/v1.3.2...HEAD
+[Unreleased]: https://github.com/Abbegubbegum/equal_democracy/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/Abbegubbegum/equal_democracy/compare/v1.3.2...v1.4.0
 [1.3.2]: https://github.com/Abbegubbegum/equal_democracy/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/Abbegubbegum/equal_democracy/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/Abbegubbegum/equal_democracy/compare/v1.2.3...v1.3.0

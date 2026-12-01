@@ -37,6 +37,15 @@ export default function MunicipalAdminPage() {
   const [reviewSession, setReviewSession] = useState(null);
   const [editingItems, setEditingItems] = useState([]);
   const [imageUploading, setImageUploading] = useState(null);
+  // A published meeting's items are already questions out in the app — only
+  // their images may still change, so the review view opens read-only.
+  const isDraft = reviewSession?.status === "draft";
+
+  const openReview = (meeting) => {
+    setReviewSession(meeting);
+    setEditingItems(meeting.items);
+    setView("review");
+  };
 
   useEffect(() => {
     if (status === "loading") return;
@@ -248,7 +257,7 @@ export default function MunicipalAdminPage() {
     try {
       const formData = new FormData();
       formData.append("image", file);
-      formData.append("municipalSessionId", reviewSession._id);
+      formData.append("meetingId", reviewSession._id);
       formData.append("itemId", item._id);
       const res = await fetch("/api/admin/municipal-item-image", {
         method: "POST",
@@ -257,6 +266,7 @@ export default function MunicipalAdminPage() {
       if (res.ok) {
         const { imageUrl } = await res.json();
         updateItem(itemIndex, "imageUrl", imageUrl);
+        fetchSessions();
       } else {
         const data = await res.json().catch(() => null);
         alert(data?.message || "Kunde inte ladda upp bilden");
@@ -373,14 +383,19 @@ export default function MunicipalAdminPage() {
                         </p>
                       </div>
                       <div className="flex gap-2">
+                        {s.status !== "draft" && (
+                          <button
+                            onClick={() => openReview(s)}
+                            className="p-2 text-blue-600 hover:bg-blue-50 rounded"
+                            title="Bilder till ärendena"
+                          >
+                            <ImagePlus className="w-4 h-4" />
+                          </button>
+                        )}
                         {s.status === "draft" && (
                           <>
                             <button
-                              onClick={() => {
-                                setReviewSession(s);
-                                setEditingItems(s.items);
-                                setView("review");
-                              }}
+                              onClick={() => openReview(s)}
                               className="p-2 text-blue-600 hover:bg-blue-50 rounded"
                               title="Granska"
                             >
@@ -497,7 +512,9 @@ export default function MunicipalAdminPage() {
           <div className="bg-white rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h2 className="text-xl font-bold">Granska Ärenden</h2>
+                <h2 className="text-xl font-bold">
+                  {isDraft ? "Granska Ärenden" : "Bilder till ärendena"}
+                </h2>
                 <p className="text-sm text-gray-600">
                   {reviewSession.name} • {editingItems.length} ärenden
                 </p>
@@ -507,25 +524,27 @@ export default function MunicipalAdminPage() {
                   onClick={() => setView("list")}
                   className="px-4 py-2 border rounded-lg hover:bg-gray-50"
                 >
-                  Avbryt
+                  {isDraft ? "Avbryt" : "Tillbaka"}
                 </button>
-                {reviewSession.status === "draft" && (
-                  <button
-                    onClick={handleSaveDraft}
-                    disabled={loading}
-                    className="px-4 py-2 border rounded-lg hover:bg-gray-50 disabled:opacity-50"
-                  >
-                    Spara utkast
-                  </button>
+                {isDraft && (
+                  <>
+                    <button
+                      onClick={handleSaveDraft}
+                      disabled={loading}
+                      className="px-4 py-2 border rounded-lg hover:bg-gray-50 disabled:opacity-50"
+                    >
+                      Spara utkast
+                    </button>
+                    <button
+                      onClick={handlePublish}
+                      disabled={loading}
+                      className="px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white rounded-lg flex items-center gap-2"
+                    >
+                      <Send className="w-4 h-4" />
+                      Publicera Session
+                    </button>
+                  </>
                 )}
-                <button
-                  onClick={handlePublish}
-                  disabled={loading}
-                  className="px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white rounded-lg flex items-center gap-2"
-                >
-                  <Send className="w-4 h-4" />
-                  Publicera Session
-                </button>
               </div>
             </div>
 
@@ -539,13 +558,15 @@ export default function MunicipalAdminPage() {
                     <span className="text-xs text-gray-500 font-mono">
                       {item.originalNumber}
                     </span>
-                    <button
-                      onClick={() => removeItem(index)}
-                      className="p-1 text-red-500 hover:bg-red-50 rounded"
-                      title="Ta bort ärende"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {isDraft && (
+                      <button
+                        onClick={() => removeItem(index)}
+                        className="p-1 text-red-500 hover:bg-red-50 rounded"
+                        title="Ta bort ärende"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
 
                   <div className="space-y-3">
@@ -604,6 +625,7 @@ export default function MunicipalAdminPage() {
                           <input
                             type="text"
                             value={item.title}
+                            readOnly={!isDraft}
                             onChange={(e) =>
                               updateItem(index, "title", e.target.value)
                             }
@@ -617,6 +639,7 @@ export default function MunicipalAdminPage() {
                           </label>
                           <textarea
                             value={item.description}
+                            readOnly={!isDraft}
                             onChange={(e) =>
                               updateItem(index, "description", e.target.value)
                             }
@@ -639,6 +662,7 @@ export default function MunicipalAdminPage() {
                               key={cat}
                               type="button"
                               onClick={() => toggleCategory(index, cat)}
+                              disabled={!isDraft}
                               className={`px-3 py-1 rounded-full text-sm transition-colors ${
                                 isSelected
                                   ? "bg-primary-600 text-white"
@@ -680,13 +704,15 @@ export default function MunicipalAdminPage() {
                 </div>
               ))}
 
-              <button
-                onClick={addItem}
-                className="w-full py-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-primary-400 hover:text-primary-600 transition-colors flex items-center justify-center gap-2"
-              >
-                <Plus className="w-4 h-4" />
-                Lägg till ärende
-              </button>
+              {isDraft && (
+                <button
+                  onClick={addItem}
+                  className="w-full py-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-primary-400 hover:text-primary-600 transition-colors flex items-center justify-center gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  Lägg till ärende
+                </button>
+              )}
             </div>
           </div>
         )}
